@@ -1,0 +1,25 @@
+evaluation:
+  ks: [1, 3, 5, 10]
+  split: dev                   # tune on dev; run test ONCE for final numbers
+  scope: global                # global (main) | contract (diagnostic, filters to gold document)
+  # Query formulation. CUAD asks the same category question of every contract, so a
+  # contract-agnostic question is ill-posed for global retrieval. `natural_with_contract`
+  # names the contract (as a real user would); `natural` is the plan-literal variant and
+  # is reported alongside to expose that effect.
+  query_style: natural_with_contract   # natural | natural_with_contract | cuad_original
+  retrieval_depth: 10          # how many final chunks to score (>= max(ks))
+  include_unanswerable: false  # retrieval metrics use answerable queries only
+
+  generation:
+    sample_size: 200           # DeepSeek calls are paid; sample for RAG eval
+    include_unanswerable_fraction: 0.2
+    judge: true
+    semantic_similarity: true
+
+  ablations:
+    retrieval_modes:
+      - {name: dense_only, mode: dense, use_reranker: false}
+      - {name: sparse_only, mode: sparse, use_reranker: false}
+      - {name: hybrid_rrf, mode: hybrid, use_reranker: false}
+      - {name: hybrid_rrf_rerank, mode: hybrid, use_reranker: true}
+    top_ks: [1, 3, 5, 10]

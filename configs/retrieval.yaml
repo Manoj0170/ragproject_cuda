@@ -1,0 +1,11 @@
+retrieval:
+  mode: hybrid                 # dense | sparse | hybrid
+  use_reranker: true
+  dense_top_k: 30
+  sparse_top_k: 30
+  fused_top_k: 20
+  rerank_top_k: 5
+  rrf_k: 60
+  rrf_weights:                 # equal weighting to start; tune only on dev
+    dense: 1.0
+    sparse: 1.0

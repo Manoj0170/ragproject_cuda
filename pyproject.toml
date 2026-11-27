@@ -1,0 +1,19 @@
+[project]
+name = "cuad-hybrid-rag"
+version = "0.1.0"
+description = "Hybrid (BGE-M3 dense + sparse) RAG over CUAD with annotation-aware evaluation"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: needs real model weights or network (run with RUN_SLOW=1)",
+]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "B"]

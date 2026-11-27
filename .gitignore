@@ -1,0 +1,22 @@
+﻿# secrets
+.env
+
+# Python and tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Dataset, generated outputs, and local vector databases
+data/raw/
+data/processed/
+data/outputs/
+outputs/
+reports/
+qdrant_storage/
+qdrant_local_current/
+
+# Local/private artifacts
+Resume1 (1).pdf
+ADAMSGOLF_ENDORSEMENT_AGREEMENT.txt

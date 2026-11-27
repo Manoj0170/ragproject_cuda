@@ -1,0 +1,81 @@
+# Base configuration for the CUAD hybrid RAG system.
+# Environment variables (see .env.example) override secrets and a few runtime knobs.
+
+project:
+  name: cuad-hybrid-rag
+  seed: 42
+
+paths:
+  cuad_json: data/raw/CUAD_v1/CUAD_v1.json
+  split_dir: data/raw/annotations          # test.json + train_separate_questions.json (titles only)
+  split_zip_url: https://raw.githubusercontent.com/The-Atticus-Project/cuad/main/data.zip
+  processed_dir: data/processed
+  outputs_dir: data/outputs
+
+dataset:
+  contract_limit: null                     # null = all 510 contracts
+  # CUAD released no dev split (408 train / 102 test). Dev is project-defined: a seeded
+  # fraction of the official TRAIN contracts. Test stays untouched until the final run.
+  dev_fraction_of_train: 0.10
+
+normalization:
+  collapse_spaces: true
+  collapse_blank_lines: true               # 3+ newlines -> 2
+  normalize_unicode_whitespace: true
+  normalize_quotes: true                   # curly quotes -> straight (1:1 chars)
+  strip_trailing_line_spaces: true
+
+chunking:                                  # clause-aware chunking (the only strategy)
+  tokenizer: BAAI/bge-m3
+  target_tokens: 650
+  max_tokens: 900
+  overlap_tokens: 100                      # applied only inside an oversize clause being split
+  min_tokens: 80
+
+embedding:
+  model: BAAI/bge-m3
+  batch_size: 16
+  max_length_passage: 1024                 # chunks are <= 900 tokens + header
+  max_length_query: 256
+  use_fp16: true
+  device: auto                             # auto | mps | cuda | cpu
+
+indexing:
+  contextual_header: true                  # embed "Contract: .. / Section: .." + text; payload keeps raw text
+  upsert_batch_size: 64
+
+qdrant:
+  url: http://localhost:6333
+  collection_prefix: cuad                  # collection = f"{prefix}_clause"
+  dense_vector_name: dense
+  sparse_vector_name: sparse
+
+reranker:
+  model: BAAI/bge-reranker-v2-m3
+  max_length: 1024                         # fine-tuning length; total pair length
+  query_max_fraction: 0.75                 # cap query tokens at 3/4 of max_length
+  batch_size: 8
+  use_fp16: true                           # fp16 only off-CPU
+  device: auto
+  cache_dir: data/outputs/rerank_cache     # scores cached per (query, chunk_id)
+
+generation:
+  provider: deepseek
+  # Verified 2026-09-13: "deepseek-flash" is the current ID; "deepseek-v4-flash" is only a
+  # temporary legacy alias. Overridable via DEEPSEEK_MODEL.
+  model: deepseek-flash
+  base_url: https://api.deepseek.com
+  disable_thinking: true                   # thinking mode is ON by default and ignores temperature
+  temperature: 0.0
+  max_tokens: 800
+  judge_max_tokens: 400
+  context_chunks: 5
+  timeout_seconds: 90
+  max_retries: 5                           # openai SDK retries 408/409/429/5xx with backoff
+  empty_response_retries: 2                # JSON mode can return empty content
+  cache_dir: data/outputs/llm_cache        # judge/generation responses cached (no seed param)
+
+logging:
+  level: INFO
+  log_queries: true
+  query_log_path: data/outputs/query_log.jsonl
